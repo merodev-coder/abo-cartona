@@ -15,16 +15,28 @@ export const ourFileRouter = {
       const token =
         req.headers.get('authorization')?.replace(/^Bearer\s+/i, '') ||
         req.cookies.get('abo_admin_token')?.value;
-      if (!token || !process.env.JWT_SECRET) throw new UploadThingError('Unauthorized');
+      const secret = process.env.JWT_SECRET;
+      if (!secret) {
+        console.error('[Product image upload] JWT_SECRET is missing from the frontend server environment');
+        throw new UploadThingError({
+          code: 'INTERNAL_SERVER_ERROR',
+          message: 'Product image uploads are not configured on the server.',
+        });
+      }
+      const sessionError = {
+        code: 'FORBIDDEN',
+        message: 'Sign in as an admin to upload product images.',
+      } as const;
+      if (!token) throw new UploadThingError(sessionError);
       try {
         const { payload } = await jwtVerify(
           token,
-          new TextEncoder().encode(process.env.JWT_SECRET),
+          new TextEncoder().encode(secret),
           { algorithms: ['HS256'] }
         );
         if (payload.role !== 'admin') throw new Error();
       } catch {
-        throw new UploadThingError('Unauthorized');
+        throw new UploadThingError(sessionError);
       }
       return {};
     })
