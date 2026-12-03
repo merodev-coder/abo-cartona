@@ -5,6 +5,10 @@ This guide will help you deploy the AboCartona e-commerce application to various
 ## 🚀 Quick Deploy Options
 
 ### 1. Netlify (Frontend Only)
+
+
+
+what
 1. **Frontend Deployment:**
    ```bash
    cd frontend
