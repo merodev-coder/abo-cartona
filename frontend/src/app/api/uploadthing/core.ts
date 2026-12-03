@@ -17,7 +17,9 @@ export const ourFileRouter = {
         req.cookies.get('abo_admin_token')?.value;
       const secret = process.env.JWT_SECRET;
       if (!secret) {
-        console.error('[Product image upload] JWT_SECRET is missing from the frontend server environment');
+        console.error(
+          '[Product image upload] JWT_SECRET is missing from the frontend server environment'
+        );
         throw new UploadThingError({
           code: 'INTERNAL_SERVER_ERROR',
           message: 'Product image uploads are not configured on the server.',
@@ -29,11 +31,9 @@ export const ourFileRouter = {
       } as const;
       if (!token) throw new UploadThingError(sessionError);
       try {
-        const { payload } = await jwtVerify(
-          token,
-          new TextEncoder().encode(secret),
-          { algorithms: ['HS256'] }
-        );
+        const { payload } = await jwtVerify(token, new TextEncoder().encode(secret), {
+          algorithms: ['HS256'],
+        });
         if (payload.role !== 'admin') throw new Error();
       } catch {
         throw new UploadThingError(sessionError);
