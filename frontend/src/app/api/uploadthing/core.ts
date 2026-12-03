@@ -1,6 +1,6 @@
 import { createUploadthing, type FileRouter } from 'uploadthing/next';
 import { UploadThingError } from 'uploadthing/server';
-import { jwtVerify } from 'jose';
+import { getApiUrl } from '@/lib/apiConfig';
 
 const f = createUploadthing();
 
@@ -15,28 +15,27 @@ export const ourFileRouter = {
       const token =
         req.headers.get('authorization')?.replace(/^Bearer\s+/i, '') ||
         req.cookies.get('abo_admin_token')?.value;
-      const secret = process.env.JWT_SECRET;
-      if (!secret) {
-        console.error(
-          '[Product image upload] JWT_SECRET is missing from the frontend server environment'
-        );
-        throw new UploadThingError({
-          code: 'INTERNAL_SERVER_ERROR',
-          message: 'Product image uploads are not configured on the server.',
-        });
-      }
       const sessionError = {
         code: 'FORBIDDEN',
         message: 'Sign in as an admin to upload product images.',
       } as const;
       if (!token) throw new UploadThingError(sessionError);
-      try {
-        const { payload } = await jwtVerify(token, new TextEncoder().encode(secret), {
-          algorithms: ['HS256'],
-        });
-        if (payload.role !== 'admin') throw new Error();
-      } catch {
+
+      const session = await fetch(getApiUrl('auth/session'), {
+        headers: { Authorization: `Bearer ${token}` },
+        cache: 'no-store',
+        redirect: 'error',
+        signal: AbortSignal.timeout(10000),
+      }).catch(() => null);
+
+      if (session?.status === 401 || session?.status === 403) {
         throw new UploadThingError(sessionError);
+      }
+      if (session?.status !== 204) {
+        throw new UploadThingError({
+          code: 'INTERNAL_SERVER_ERROR',
+          message: 'Unable to verify your admin session. Try uploading again shortly.',
+        });
       }
       return {};
     })

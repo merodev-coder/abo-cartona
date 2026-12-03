@@ -896,6 +896,12 @@ function ProductsManager({
                   {formData.images.length < 10 && (
                     <UploadDropzone
                       endpoint="productImages"
+                      headers={() => {
+                        const headers = new Headers();
+                        const token = localStorage.getItem('token');
+                        if (token) headers.set('Authorization', `Bearer ${token}`);
+                        return headers;
+                      }}
                       onClientUploadComplete={(res) => {
                         if (res) {
                           const newUrls = res.map((f) => f.ufsUrl);
